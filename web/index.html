@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><title>NookLoop</title><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<body>
+  <div id="app">
+  <aside id="side">
+    <div id="list" data-folder=""></div>
+  </aside>
+  <div id="splitter"></div>
+  <main>
+    <div id="head">
+      <h1 id="title">請選擇巨集</h1>
+      <!-- 滑鼠在視窗裡才顯示 -->
+      <div id="winbar"><span>NookLoop</span>
+        <div class="win">
+          <button value="min" title="最小化" aria-label="最小化"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
+          <button value="max" title="最大化／還原" aria-label="最大化／還原"><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="1.5"/></svg></button>
+          <button value="close" title="關閉" aria-label="關閉"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
+        </div>
+      </div>
+      <button id="gear" popovertarget="prefs" title="設定" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.65-2-3.46-2.5 1a7.6 7.6 0 0 0-1.73-1L14.9 3.2h-4l-.37 2.69a7.6 7.6 0 0 0-1.73 1l-2.5-1-2 3.46L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.65 2 3.46 2.5-1a7.6 7.6 0 0 0 1.73 1l.37 2.69h4l.37-2.69a7.6 7.6 0 0 0 1.73-1l2.5 1 2-3.46zM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+    </div>
+    <div id="detail"></div>
+  </main>
+  </div>
+  <div id="palette" popover></div>
+  <div id="prefs" popover>
+    <div class="panel">
+    <div class="column">
+      <section><h3>字體大小</h3>
+        <div class="line"><input id="size" type="range" min="50" max="140" step="10" aria-label="字體大小"><output id="sizeValue"></output></div></section>
+      <section class="grow"><h3>字體</h3><div id="fonts"></div><div id="ownFonts"></div><button id="importFont">＋ 匯入字體</button></section>
+    </div>
+    <div class="column">
+      <section><h3>主題</h3><div id="themes"></div></section>
+      <section><h3>執行日誌</h3><button id="logToggle" class="wide"></button></section>
+      <section class="grow"><h3>資料備份</h3>
+        <div class="line"><button id="exportBackup">匯出備份</button><button id="importBackup">匯入備份</button><button id="openData">打開資料夾</button></div>
+        <p>包含巨集、外觀設定和匯入的字體。匯入時不會覆蓋現有的巨集。</p></section>
+    </div>
+    <footer><span id="version"></span><button popovertarget="about">關於</button><button id="reset">恢復預設</button></footer>
+    </div>
+    <!-- 日誌是設定下方另一個小視窗 -->
+    <div id="log" hidden></div>
+  </div>
+  <div id="about" popover>
+    <h2>NookLoop 巨集書僮</h2>
+    <p>Nook 是舒適的小角落，Loop 是循環：讓重複的事，在角落自己轉。</p>
+    <p>鍵盤滑鼠的巨集工具，錄一次操作，就能在前景或背景重複執行。</p>
+    <p>作者：<b>tsuyunoha</b></p>
+    <small>使用前請先確認遊戲或軟體的規定。</small>
+  </div>
+  <dialog id="dialog"><p></p><input><div class="line"><button value="cancel">取消</button><button value="ok" class="green">確定</button></div></dialog>
+  <div id="toast" hidden></div>
+  <script src="api.js"></script>
+  <script src="dialog.js"></script>
+  <script src="settings.js"></script>
+  <script src="editor.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

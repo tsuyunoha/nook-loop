@@ -1,0 +1,6 @@
+src/bin/
+src/obj/
+Data/
+*.log
+# 開發筆記，只留在電腦上
+docs/*.md
