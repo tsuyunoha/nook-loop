@@ -2,7 +2,7 @@
 
 [繁體中文](README.md) | [English](README.en.md)
 
-A keyboard and mouse macro tool for Windows 10/11. Edit or record a sequence of actions, then repeat it in the foreground or background. The interface is in Traditional Chinese.
+A keyboard and mouse recording and replay tool for Windows 10/11. Edit or record a sequence of actions, then repeat it in the foreground or background. The interface is in Traditional Chinese.
 
 > **Check the rules of your game or software first.** Some games forbid macros and may ban your account. Use at your own risk.
 
