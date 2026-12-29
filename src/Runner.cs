@@ -84,7 +84,7 @@ namespace NookLoop
                 string execution = MacroStore.Text(macro, "execution_mode", "background");
                 context.Background = execution == "background";
                 context.Title = MacroStore.Text(macro, "window_title", "");
-                context.Speed = Math.Max(0.1, Math.Min(10, MacroStore.Number(macro, "speed", 1)));
+                context.Speed = Math.Max(0.1, Math.Min(100, MacroStore.Number(macro, "speed", 1)));
                 context.Log = message => log(name + "：" + message);
                 if (execution == "foreground") context.Input = new ForegroundInput();
                 else if (execution == "background") context.Input = new BackgroundInput(MacroStore.Text(macro, "window_title", ""));

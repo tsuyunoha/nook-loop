@@ -363,7 +363,7 @@ const Editor = (() => {
     if (repeat.mode === "interval" || repeat.mode === "timed")
       second.append(number(repeat.interval, v => update("interval", v)), label("秒"));
 
-    // 執行速度：下拉選單，「自訂」時多一個輸入框（0.1～10 倍）
+    // 執行速度：下拉選單，「自訂」時多一個輸入框（0.1～100 倍）
     const speed = data.speed ?? 1;
     const custom = customSpeed === id || !SPEEDS.includes(speed);
     const options = [...SPEEDS.map(v => [v, "x" + v]), ["custom", "自訂"]];
@@ -376,7 +376,7 @@ const Editor = (() => {
     };
     second.append(label("執行速度"), list);
     if (custom) second.append(label("x"),
-      number(speed, v => set("speed", Math.min(10, Math.max(0.1, v))), -Infinity));
+      number(speed, v => set("speed", Math.min(100, Math.max(0.1, v))), -Infinity));
     return [first, second];
   }
 
