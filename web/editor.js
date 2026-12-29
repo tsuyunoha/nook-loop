@@ -3,9 +3,11 @@ const Editor = (() => {
   let id = null, data = null, locked = false, shown = "", addType = "key";
   const ACTIONS = {
     key: { tap: "按下彈起", down: "按下", up: "彈起" },
-    mouse: { tap: "按下彈起", down: "按下", up: "彈起", move: "移動", current_click: "點目前位置" }
+    mouse: { tap: "按下彈起", down: "按下", up: "彈起", move: "移動", current_click: "點目前位置", right_tap: "右鍵", right_down: "右鍵按下", right_up: "右鍵彈起" }
   };
   const TYPES = { key: "鍵盤", mouse: "滑鼠", wait: "等待", repeat_range: "範圍重複", check: "判定執行" };
+  const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+  let customSpeed = null;    // 選了「自訂」的巨集
   const SIMILAR = { text: 80, color: 90, image: 95 };    // 預設相似度，要和 Vision.cs 一樣
 
   // 舊格式轉成新格式（只有使用者修改那一列時才寫回檔案）
@@ -292,17 +294,18 @@ const Editor = (() => {
     if (c.type === "key" || c.type === "mouse") {
       row.append(select(ACTIONS[c.type], c.action, value => edit(i, n => {
         n.action = value;
-        if (n.type === "mouse" && ["tap", "down", "move"].includes(value)) { n.x ??= 0; n.y ??= 0; }
+        if (n.type === "mouse" && ["tap", "down", "move", "right_tap", "right_down"].includes(value)) { n.x ??= 0; n.y ??= 0; }
+        if (value === "right_tap") n.duration ||= 0.05;
       })));
       if (c.type === "key") row.append(keyInput(c.key, v => set("key", v)));
-      else if (["tap", "down", "move"].includes(c.action)) {
+      else if (["tap", "down", "move", "right_tap", "right_down"].includes(c.action)) {
         const target = element("button", "", "⊙");
         target.title = "在畫面上選座標（Esc 取消）";
         target.onclick = () => pick(i);
         row.append(label("X"), number(c.x ?? 0, v => set("x", Math.round(v)), -Infinity),
           label("Y"), number(c.y ?? 0, v => set("y", Math.round(v)), -Infinity), target);
       }
-      if (c.action === "tap" || c.action === "down") time("duration", 0);
+      if (["tap", "down", "right_tap", "right_down"].includes(c.action)) time("duration", 0);
     } else if (c.type === "wait") time("seconds", 0);
     else if (c.type === "check") { row.classList.add("check"); checkFields(row, c, i, set); }
     else if (isRange(c)) row.append(label("下面"), label(String(size(data.commands, i))),
@@ -359,6 +362,21 @@ const Editor = (() => {
       repeat.mode, v => update("mode", v)));
     if (repeat.mode === "interval" || repeat.mode === "timed")
       second.append(number(repeat.interval, v => update("interval", v)), label("秒"));
+
+    // 執行速度：下拉選單，「自訂」時多一個輸入框（0.1～10 倍）
+    const speed = data.speed ?? 1;
+    const custom = customSpeed === id || !SPEEDS.includes(speed);
+    const options = [...SPEEDS.map(v => [v, "x" + v]), ["custom", "自訂"]];
+    const list = element("select", "");
+    for (const [value, text] of options) list.add(new Option(text, value));
+    list.value = custom ? "custom" : speed;
+    list.onchange = () => {
+      if (list.value === "custom") { customSpeed = id; shown = ""; refresh(); }
+      else { customSpeed = null; set("speed", Number(list.value)); }
+    };
+    second.append(label("執行速度"), list);
+    if (custom) second.append(label("x"),
+      number(speed, v => set("speed", Math.min(10, Math.max(0.1, v))), -Infinity));
     return [first, second];
   }
 

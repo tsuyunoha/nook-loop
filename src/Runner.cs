@@ -13,6 +13,7 @@ namespace NookLoop
         {
             public IInput Input; public ManualResetEvent Stop; public int? X, Y;
             public bool Background; public string Title; public Action<string> Log;
+            public double Speed = 1;   // 執行速度，只影響指令的等待和按住時間
             public readonly Dictionary<int, bool> Matched = new Dictionary<int, bool>();   // 判定結果有變才寫日誌
         }
 
@@ -83,6 +84,7 @@ namespace NookLoop
                 string execution = MacroStore.Text(macro, "execution_mode", "background");
                 context.Background = execution == "background";
                 context.Title = MacroStore.Text(macro, "window_title", "");
+                context.Speed = Math.Max(0.1, Math.Min(10, MacroStore.Number(macro, "speed", 1)));
                 context.Log = message => log(name + "：" + message);
                 if (execution == "foreground") context.Input = new ForegroundInput();
                 else if (execution == "background") context.Input = new BackgroundInput(MacroStore.Text(macro, "window_title", ""));
@@ -171,12 +173,12 @@ namespace NookLoop
             context.Input.Check();
             string type = MacroStore.Text(command, "type", "");
             string action = MacroStore.Text(command, "action", null);
-            int duration = Milliseconds(MacroStore.Number(command, "duration", 0));
+            int duration = Milliseconds(MacroStore.Number(command, "duration", 0) / context.Speed);
 
-            if (type == "wait") context.Stop.WaitOne(Milliseconds(MacroStore.Required(command, "seconds")));
+            if (type == "wait") context.Stop.WaitOne(Milliseconds(MacroStore.Required(command, "seconds") / context.Speed));
             else if (type == "key")
             {
-                if (action == null) { action = "tap"; duration = Milliseconds(MacroStore.Number(command, "hold_ms", 120) / 1000); }
+                if (action == null) { action = "tap"; duration = Milliseconds(MacroStore.Number(command, "hold_ms", 120) / 1000 / context.Speed); }
                 var keys = Keys.Parse(MacroStore.Text(command, "key", ""));
                 if (action != "tap" && action != "down" && action != "up") throw new Exception("未知的鍵盤操作：" + action);
                 if (action != "up") foreach (int vk in keys) context.Input.KeyDown(vk);
@@ -186,13 +188,14 @@ namespace NookLoop
             else if (type == "mouse" || type == "click" || type == "move")
             {
                 if (type == "move") action = "move";
-                else if (action == null) { action = "tap"; if (type == "click") duration = 50; }
+                else if (action == null) { action = "tap"; if (type == "click") duration = Milliseconds(0.05 / context.Speed); }
 
                 if (action == "current_click") { context.Input.ClickCurrent(); return; }
-                if (action != "tap" && action != "down" && action != "up" && action != "move")
+                if (action != "tap" && action != "down" && action != "up" && action != "move"
+                    && action != "right_tap" && action != "right_down" && action != "right_up")
                     throw new Exception("未知的滑鼠操作：" + action);
 
-                if (action == "up")
+                if (action == "up" || action == "right_up")
                 {
                     if (context.X == null) throw new Exception("滑鼠放開前沒有可用的座標");
                 }
@@ -206,6 +209,14 @@ namespace NookLoop
                 if (action == "move") context.Input.MouseMove(x, y);
                 else if (action == "down") context.Input.MouseDown(x, y);
                 else if (action == "up") { context.Stop.WaitOne(10); context.Input.MouseUp(x, y); }
+                else if (action == "right_down") context.Input.RightDown(x, y);
+                else if (action == "right_up") { context.Stop.WaitOne(10); context.Input.RightUp(x, y); }
+                else if (action == "right_tap")
+                {
+                    context.Input.RightDown(x, y);
+                    context.Stop.WaitOne(Math.Max(30, duration));
+                    context.Input.RightUp(x, y);
+                }
                 else
                 {
                     context.Input.MouseDown(x, y);

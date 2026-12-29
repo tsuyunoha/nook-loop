@@ -179,7 +179,7 @@ function keyCell(macro) {
     await refresh();
   }, true);
   input.classList.add("key");
-  input.placeholder = "—";
+  input.placeholder = "⌨ 快捷鍵";
   input.title = macro.hotkey ? `快捷鍵：${macro.hotkey}` : "快捷鍵";
   input.setAttribute("aria-label", input.title);
   input.onpointerdown = input.onclick = event => event.stopPropagation();

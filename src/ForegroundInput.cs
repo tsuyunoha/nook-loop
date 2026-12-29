@@ -9,7 +9,7 @@ namespace NookLoop
     class ForegroundInput : IInput
     {
         readonly List<int> held = new List<int>();
-        bool mouseHeld;
+        bool mouseHeld, rightHeld;
 
         public void Check() { }
 
@@ -26,6 +26,10 @@ namespace NookLoop
 
         public void MouseUp(int x, int y) { MouseMove(x, y); SendMouse(0x0004); mouseHeld = false; }
 
+        public void RightDown(int x, int y) { MouseMove(x, y); rightHeld = true; SendMouse(0x0008); }
+
+        public void RightUp(int x, int y) { MouseMove(x, y); SendMouse(0x0010); rightHeld = false; }
+
         public void ClickCurrent()
         {
             mouseHeld = true;
@@ -39,6 +43,7 @@ namespace NookLoop
         {
             foreach (int vk in held.AsEnumerable().Reverse().ToArray()) KeyUp(vk);
             if (mouseHeld) { SendMouse(0x0004); mouseHeld = false; }
+            if (rightHeld) { SendMouse(0x0010); rightHeld = false; }
         }
 
         void SendKey(int vk, bool up)

@@ -25,7 +25,7 @@ namespace NookLoop
         IntPtr keyboardHook, mouseHook, target;
         RecordBar bar;
         string path;            // 正在錄的巨集檔，沒在錄是 null
-        bool background, mouseHeld, unsupported;
+        bool background, leftHeld, rightHeld, unsupported;
         Point lastPoint;
 
         public Action Changed;
@@ -52,7 +52,7 @@ namespace NookLoop
             else PreviousWindow.Activate(window());
 
             events.Clear(); held.Clear();
-            mouseHeld = unsupported = false;
+            leftHeld = rightHeld = unsupported = false;
             clock.Restart();
             IntPtr module = Native.GetModuleHandle(null);
             keyboardHook = Native.SetWindowsHookEx(13, keyboardProc, module, 0);
@@ -158,9 +158,12 @@ namespace NookLoop
                 int msg = message.ToInt32();
                 if ((mouse.flags & 0x01) == 0)
                 {
-                    if (msg == 0x201 && Accept(mouse.pt)) { mouseHeld = true; Add(RecordKind.Mouse, 0, true, Local(mouse.pt)); }
-                    else if (msg == 0x200 && mouseHeld) Add(RecordKind.Move, 0, false, Local(mouse.pt));
-                    else if (msg == 0x202 && mouseHeld) { mouseHeld = false; Add(RecordKind.Mouse, 0, false, Local(mouse.pt)); }
+                    // 左鍵的 Code 是 0，右鍵是 1
+                    if (msg == 0x201 && Accept(mouse.pt)) { leftHeld = true; Add(RecordKind.Mouse, 0, true, Local(mouse.pt)); }
+                    else if (msg == 0x204 && Accept(mouse.pt)) { rightHeld = true; Add(RecordKind.Mouse, 1, true, Local(mouse.pt)); }
+                    else if (msg == 0x200 && (leftHeld || rightHeld)) Add(RecordKind.Move, 0, false, Local(mouse.pt));
+                    else if (msg == 0x202 && leftHeld) { leftHeld = false; Add(RecordKind.Mouse, 0, false, Local(mouse.pt)); }
+                    else if (msg == 0x205 && rightHeld) { rightHeld = false; Add(RecordKind.Mouse, 1, false, Local(mouse.pt)); }
                 }
             }
             return Native.CallNextHookEx(IntPtr.Zero, code, message, info);

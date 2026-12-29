@@ -44,7 +44,7 @@ namespace NookLoop
             Size = new Size(Px(224), Px(48));
             button = new Rectangle(Px(114), Px(8), Px(102), Px(32));
             var area = Screen.FromHandle(Native.GetForegroundWindow()).WorkingArea;
-            Location = new Point(area.Right - Width - Px(16), area.Top + Px(16));
+            Location = new Point(area.Right - Width - Px(16), area.Top + Px(96));
 
             timer.Tick += (s, e) => Invalidate();
             timer.Start();

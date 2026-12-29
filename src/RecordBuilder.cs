@@ -9,7 +9,8 @@ namespace NookLoop
     // 把錄到的事件轉成指令
     static class RecordBuilder
     {
-        const double Long = 0.3, Step = 0.2;
+        const double Long = 0.3, Drag = 0.05, Step = 0.05;
+        const int Jitter = 3;      // 移動在這個像素以內視為沒動（手抖）
 
         class Press { public int From, To; public bool Released; }
         class Item { public double Time, Length; public Json Command; }
@@ -31,8 +32,10 @@ namespace NookLoop
                 var down = events[press.From];
                 double upTime = press.Released ? events[press.To].Time : end;   // 停止時還按著就補放開
                 double held = upTime - down.Time;
-                // 不到 0.3 秒，而且沒有和別的按鍵同時按著，才記成按下彈起
-                bool tap = press.Released && held < Long
+                // 滑鼠按超過 0.05 秒而且有移動，就記錄路徑
+                bool drag = down.Kind == RecordKind.Mouse && held > Drag && Moved(events, press);
+                // 不到 0.3 秒，不是拖曳，也沒有和別的按鍵同時按著，才記成按下彈起
+                bool tap = press.Released && held < Long && !drag
                     && !presses.Any(o => o != press && o.From < press.To && press.From < o.To);
                 double length = tap ? Math.Max(0.03, held) : 0;
                 double duration = tap ? Math.Round(held, 4) : 0;
@@ -45,7 +48,9 @@ namespace NookLoop
                     continue;
                 }
 
-                Put(items, down.Time, length, Mouse(tap ? "tap" : "down", down.At, duration));
+                // 右鍵的操作名稱前面加 right_
+                string side = down.Code == 1 ? "right_" : "";
+                Put(items, down.Time, length, Mouse(side + (tap ? "tap" : "down"), down.At, duration));
                 if (tap) continue;
                 Point last = down.At, current = down.At;
                 int next = press.From + 1;
@@ -54,6 +59,7 @@ namespace NookLoop
                     double time = down.Time + n * Step;
                     for (; next < press.To && events[next].Time <= time; next++)
                         if (events[next].Kind == RecordKind.Move) current = events[next].At;
+                    if (current == last) continue;
                     Put(items, time, 0, Mouse("move", current, 0));
                     last = current;
                 }
@@ -61,7 +67,7 @@ namespace NookLoop
                     if (events[next].Kind == RecordKind.Move) current = events[next].At;
                 Point final = press.Released ? events[press.To].At : current;
                 if (final != last) Put(items, upTime, 0, Mouse("move", final, 0));
-                Put(items, upTime, 0, new Json { { "type", "mouse" }, { "action", "up" }, { "note", "" } });
+                Put(items, upTime, 0, new Json { { "type", "mouse" }, { "action", side + "up" }, { "note", "" } });
             }
 
             var result = new List<Json>();
@@ -74,6 +80,18 @@ namespace NookLoop
                 at = item.Time + item.Length;
             }
             return result.ToArray();
+        }
+
+        static bool Moved(List<RecordEvent> events, Press press)
+        {
+            Point start = events[press.From].At;
+            for (int i = press.From + 1; i <= press.To && i < events.Count; i++)
+            {
+                var e = events[i];
+                if (e.Kind != RecordKind.Key
+                    && (Math.Abs(e.At.X - start.X) > Jitter || Math.Abs(e.At.Y - start.Y) > Jitter)) return true;
+            }
+            return false;
         }
 
         static void Put(List<Item> items, double time, double length, Json command)

@@ -46,7 +46,12 @@ namespace NookLoop
             };
             hotkeys = new Hotkeys(runner, () => Handle, message => Notify("log", message));
             recorder = new Recorder(message => Notify("log", DateTime.Now.ToString("HH:mm:ss ") + message), () => Handle);
-            recorder.Changed = runner.Changed;
+            recorder.Changed = () =>
+            {
+                runner.Changed();
+                // 停止錄製後把本程式叫回前面
+                if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(ComeBack));
+            };
             runner.Blocked = recorder.IsRecording;
             hotkeys.IsRecording = recorder.IsRecording;
             hotkeys.StopRecording = recorder.Stop;
@@ -92,6 +97,15 @@ namespace NookLoop
             // 留 1 像素給外框蓋住，鋸齒才不會露出來
             using (var path = RecordBar.Rounded(new Rectangle(1, 1, Width - 2, Height - 2), radius - 1))
                 Region = new Region(path);
+        }
+
+        void ComeBack()
+        {
+            if (Native.IsIconic(Handle)) Native.ShowWindow(Handle, 9);      // 從最小化還原
+            TopMost = true;         // 先置頂再取消，避免被目標視窗蓋住
+            TopMost = false;
+            Activate();
+            Native.SetForegroundWindow(Handle);
         }
 
         // 畫面上的縮到最小、最大化、關閉、拖動

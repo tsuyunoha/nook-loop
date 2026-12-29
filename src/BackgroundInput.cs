@@ -12,7 +12,7 @@ namespace NookLoop
         readonly IntPtr window;
         readonly List<int> held = new List<int>();
         readonly GameHook hook;
-        bool mouseHeld, hasPoint;
+        bool mouseHeld, rightHeld, hasPoint;
         int lastX, lastY;
 
         public BackgroundInput(string title)
@@ -57,7 +57,7 @@ namespace NookLoop
             PostRaw(vk, true);
             held.Remove(vk);
             // 放開後虛擬游標再留一下，慢一拍處理按鍵的遊戲才仍然認得自己在前景
-            if (held.Count == 0 && !mouseHeld) Fake(lastX, lastY, 500);
+            if (held.Count == 0 && !mouseHeld && !rightHeld) Fake(lastX, lastY, 500);
         }
 
         // 很多遊戲要「滑鼠在自己視窗裡、自己在前景」才收鍵盤，所以按鍵前做和滑鼠一樣的準備
@@ -71,7 +71,7 @@ namespace NookLoop
                 hasPoint = true;
             }
             Fake(lastX, lastY, 600000);
-            Post(0x0200, mouseHeld ? 1 : 0, Point(lastX, lastY));          // WM_MOUSEMOVE
+            Post(0x0200, Buttons(), Point(lastX, lastY));          // WM_MOUSEMOVE
             if (Native.GetForegroundWindow() != window)
             {
                 Post(0x001C, 1, 0);     // WM_ACTIVATEAPP
@@ -84,9 +84,12 @@ namespace NookLoop
         public void MouseMove(int x, int y)
         {
             lastX = x; lastY = y; hasPoint = true;
-            Fake(x, y, mouseHeld || held.Count > 0 ? 600000 : 400);
-            Post(0x0200, mouseHeld ? 1 : 0, Point(x, y));
+            Fake(x, y, mouseHeld || rightHeld || held.Count > 0 ? 600000 : 400);
+            Post(0x0200, Buttons(), Point(x, y));
         }
+
+        // 移動訊息要帶上目前按著的滑鼠鍵
+        int Buttons() { return (mouseHeld ? 1 : 0) | (rightHeld ? 2 : 0); }
 
         public void MouseDown(int x, int y)
         {
@@ -101,9 +104,27 @@ namespace NookLoop
         public void MouseUp(int x, int y)
         {
             lastX = x; lastY = y; hasPoint = true;
-            Fake(x, y, held.Count > 0 ? 600000 : 400);
+            Fake(x, y, held.Count > 0 || rightHeld ? 600000 : 400);
             Post(0x0202, 0, Point(x, y));
             mouseHeld = false;
+        }
+
+        public void RightDown(int x, int y)
+        {
+            MouseMove(x, y);
+            Post(0x0006, 1, 0);
+            Thread.Sleep(20);
+            rightHeld = true;
+            Fake(x, y, 600000);
+            Post(0x0204, 2, Point(x, y));      // WM_RBUTTONDOWN
+        }
+
+        public void RightUp(int x, int y)
+        {
+            lastX = x; lastY = y; hasPoint = true;
+            Fake(x, y, held.Count > 0 || mouseHeld ? 600000 : 400);
+            Post(0x0205, 0, Point(x, y));      // WM_RBUTTONUP
+            rightHeld = false;
         }
 
         public void ClickCurrent() { throw new Exception("點擊目前位置只支援前景模式"); }
@@ -113,6 +134,7 @@ namespace NookLoop
             if (!Native.IsWindow(window)) return;
             foreach (int vk in held.AsEnumerable().Reverse().ToArray()) KeyUp(vk);
             if (mouseHeld) MouseUp(lastX, lastY);
+            if (rightHeld) RightUp(lastX, lastY);
         }
 
         void Fake(int x, int y, int milliseconds)

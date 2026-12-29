@@ -8,6 +8,8 @@ namespace NookLoop
         void MouseDown(int x, int y);
         void MouseUp(int x, int y);
         void MouseMove(int x, int y);
+        void RightDown(int x, int y);
+        void RightUp(int x, int y);
         void ClickCurrent();
         void ReleaseAll();          // 放開所有還按著的按鍵和滑鼠
     }

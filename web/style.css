@@ -98,7 +98,7 @@ html:hover #winbar, #winbar:focus-within { opacity: 1; }
 button.stop, button.stop:hover:enabled { background: #f2a9a9; color: #571a1a; }
 button.stop:hover:enabled { background: #f7bdbd; }
 .key { width: 2.8rem; flex: none; text-align: center; }
-#list .key { width: 2.8rem; font-size: .7em; padding: 1px 0; background: none; border-color: var(--line); color: inherit; text-overflow: ellipsis; }
+#list .key { width: 4.8rem; font-size: .75em; padding: 2px 0; background: none; border-color: var(--line); color: inherit; text-overflow: ellipsis; }
 #list .key:hover, #list .key:focus { border-color: var(--accent); }
 #list .key::placeholder { color: inherit; }
 .fold { flex: none; width: .9em; }
